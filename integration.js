@@ -2147,7 +2147,10 @@
       fields=`<div class="form-grid">${formField('Título *','title',inputMarkup('title','','text','Ex.: Ligação de acompanhamento'))}${formField('Tipo','type',selectMarkup('type',['note','call','meeting','email','stage_change','status_change','other'].map(x=>({value:x,label:({note:'Nota',call:'Ligação',meeting:'Reunião',email:'E-mail',stage_change:'Mudança de etapa',status_change:'Mudança de status',other:'Outro'})[x]})),'note'))}${formField('Contato relacionado','contact_id',selectMarkup('contact_id',[{value:'',label:'Sem contato'},...contactsOptions()],'','Sem contato'))}${formField('Descrição','body',textareaMarkup('body','','O que aconteceu?'),true)}</div><p class="form-help">Para atualizar o indicador de contato do funil, registre uma Ligação, Reunião ou E-mail. Uma Nota genérica não conta como interação.</p>`;
     }
     document.getElementById('modalTitle').textContent=title; document.getElementById('modalSubtitle').textContent=subtitle;
-    document.getElementById('modalBody').innerHTML=fields; document.getElementById('modalSubmit').textContent=item?'Salvar alterações':'Salvar';
+    document.getElementById('modalBody').innerHTML='<div id="crmModalSaveFeedback" class="crm-modal-save-feedback" role="alert" aria-live="assertive" hidden></div>'+fields;
+    const modalForm=document.getElementById('modalForm');
+    modalForm.noValidate=type==='deal'; // A validação de campos do lead exibe avisos visíveis, inclusive no celular.
+    document.getElementById('modalSubmit').textContent=type==='deal'&&item?'Salvar atualização':item?'Salvar alterações':'Salvar';
     if(type==='deal'){document.querySelector('#modalBody select[name="stage_id"]')?.addEventListener('change',window.updateDealValueField);window.updateDealValueField();if(item)loadFullDealHistory(item);}
     const foot=document.querySelector('.modal-foot'); let del=document.getElementById('nexoDeleteRecord'); if(del)del.remove();
     if(item && ['contact','deal','task'].includes(type)) { del=document.createElement('button');del.id='nexoDeleteRecord';del.type='button';del.className='btn ghost';del.textContent='Arquivar';del.onclick=deleteCurrentRecord;foot.insertBefore(del,foot.firstChild); }
@@ -2157,10 +2160,21 @@
   async function logActivity(title, body='', type='note', contactId=null, dealId=null) {
     try { await api('activities','POST',{title,body,type,contact_id:contactId,deal_id:dealId}); } catch(e) { console.warn('Não foi possível registrar o histórico:',e.message); }
   }
+  function showCrmModalSaveFeedback(message,fieldName){
+    const feedback=document.getElementById('crmModalSaveFeedback');
+    if(feedback){feedback.hidden=false;feedback.textContent=String(message||'Não foi possível salvar.');}
+    const field=fieldName?document.querySelector('#modalForm [name="'+fieldName+'"]'):null;
+    const scrollContainer=document.getElementById('modalBody');
+    if(scrollContainer)scrollContainer.scrollTop=0;
+    if(field&&typeof field.focus==='function')field.focus({preventScroll:true});
+    if(feedback)feedback.scrollIntoView({block:'nearest',behavior:'instant'});
+  }
   window.submitModal = async function(e) {
     e.preventDefault(); if(isSubmitting)return; isSubmitting=true;
     const form=e.target, d=Object.fromEntries(new FormData(form).entries());
-    const submit=document.getElementById('modalSubmit'); const prior=submit.textContent; submit.disabled=true; submit.textContent='Salvando...';
+    const submit=document.getElementById('modalSubmit'); if(!submit){isSubmitting=false;return;}
+    const prior=submit.textContent; submit.disabled=true; submit.textContent='Salvando...';
+    const feedback=document.getElementById('crmModalSaveFeedback');if(feedback){feedback.hidden=true;feedback.textContent='';}
     try {
       if(modalType==='contact') {
         if(!d.name?.trim()) throw new Error('Informe o nome do contato.');
@@ -2210,14 +2224,26 @@
           lost_reason:d.lost_reason||null
         };
         const result=editingId?await api('deals','PUT',{...payload,id:editingId}):await api('deals','POST',payload);
-        await saveCustomFieldValues('deals',editingId||result.id,form);
-        if(historyNote){try{await api('activities','POST',{title:'Atualização do lead',body:historyNote,type:d.history_type||'note',contact_id:contactId,deal_id:editingId||result.id,metadata:{event_date:historyDay,source:'histórico do lead'}});}
-          catch(e){showToast('Lead salvo, mas o histórico não foi registrado: '+e.message);closeModal();await loadRemoteState();render();return;}}
+        // A anotação é prioridade. Não apagar o texto caso a gravação de atividades falhe.
+        if(historyNote){
+          try{
+            await api('activities','POST',{
+              title:'Atualização do lead',body:historyNote,type:d.history_type||'note',
+              contact_id:contactId,deal_id:editingId||result.id,
+              metadata:{event_date:historyDay,source:'histórico do lead'}
+            });
+          }catch(e){
+            throw new Error('Os dados do card foram salvos, mas o histórico NÃO foi registrado: '+e.message+' Mantenha o texto e tente salvar novamente.');
+          }
+        }
+        // Campos adicionais não devem impedir uma atualização já salva no histórico.
+        try{await saveCustomFieldValues('deals',editingId||result.id,form);}
+        catch(e){console.warn('[CIRANDAÊ] Campos adicionais não atualizados:',e.message);showToast('Histórico salvo. Verifique os campos adicionais: '+e.message);}
         await logActivity(editingId?'Lead atualizado':'Lead adicionado',d.title,'note',contactId,editingId||result.id);
         if(previousDeal && previousStageId!==Number(selectedStage.id)) {
           await logActivity('Lead movido',d.title+': '+(previousDeal.stage||'Etapa anterior')+' → '+selectedStage.name,'stage_change',contactId,Number(editingId));
         }
-        showToast(editingId?'Lead atualizado.':'Lead adicionado ao funil.');
+        showToast(historyNote?'Atualização registrada no histórico do lead.':editingId?'Lead atualizado.':'Lead adicionado ao funil.');
       } else if(modalType==='task') {
         if(!d.title?.trim()) throw new Error('Informe o título da tarefa.');
         const payload={title:d.title.trim(),description:d.description||null,type:taskTypeToApi[d.type]||'other',status:taskStatusToApi[d.status]||'pending',priority:priorityToApi[d.priority]||'medium',due_at:toDbDateTime(d.date,d.time),assigned_to:Number(d.assigned_to)||Number(currentUser.id),contact_id:d.contact_id?Number(d.contact_id):null,recurrence_rule:d.recurrence_rule||'none'};
@@ -2231,8 +2257,18 @@
         await api('activities','POST',{title:d.title.trim(),body:d.body||null,type:d.type||'note',contact_id:d.contact_id?Number(d.contact_id):null});
         showToast('Atividade registrada.');
       }
-      closeModal(); await loadRemoteState(); render();
-    } catch(err) { showToast(err.message||'Não foi possível salvar o registro.'); }
+      closeModal();
+      try{await loadRemoteState();render();}
+      catch(refreshErr){
+        console.warn('[CIRANDAÊ] Registro salvo, mas não atualizado na tela:',refreshErr);
+        showToast('Registro salvo no banco, mas a tela não atualizou. Recarregue a página.');
+      }
+    } catch(err) {
+      console.error('[CIRANDAÊ] Falha na atualização do card:',err);
+      const message=err?.message||'Não foi possível salvar. Verifique os campos e tente novamente.';
+      showCrmModalSaveFeedback(message);
+      showToast(message);
+    }
     finally {isSubmitting=false;submit.disabled=false;submit.textContent=prior;}
   };
 
