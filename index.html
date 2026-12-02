@@ -1170,6 +1170,14 @@ body .topbar .top-action svg,body .sidebar .help-icon svg{stroke-linecap:round;s
  .crm-mobile-bottom-nav,.crm-mobile-more-backdrop,.crm-mobile-more-sheet,.crm-mobile-search-panel,.crm-mobile-top-brand,.crm-mobile-search-toggle{display:none!important}
 }
 
+
+/* CRM 1.12.1 — avisos persistentes e claramente visíveis ao salvar cards */
+.crm-modal-save-feedback[hidden]{display:none!important}
+.crm-modal-save-feedback{border:1px solid color-mix(in srgb,#E08082 65%,var(--line));border-left:4px solid #E08082;background:color-mix(in srgb,#B24E56 12%,var(--panel2));padding:12px 14px;margin:0 0 16px;border-radius:10px;color:var(--text);font-weight:800;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+#modalBackdrop.open #modalSubmit:disabled{opacity:.72;cursor:progress}
+#modalBackdrop.open .modal-body{overscroll-behavior:contain}
+@media(max-width:760px){body .modal-backdrop.open~.toast-wrap{z-index:570}body .modal-backdrop.open .crm-modal-save-feedback{font-size:13px}body .modal-backdrop.open .modal-foot{position:sticky;bottom:0;z-index:3;background:var(--panel);border-top:1px solid var(--line2)}}
+
 </style>
 </head>
 <body>
@@ -1408,6 +1416,6 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 <script src="supabase-config.js"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <!-- Cirandaê CRM · identidade 1.5.2 -->
-<script src="integration.js?v=1.12.0-mobile-nav-fixa-20261125"></script>
+<script src="integration.js?v=1.12.1-card-historico-20261202"></script>
 </body>
 </html>
