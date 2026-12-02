@@ -2705,7 +2705,7 @@
   };
 
   // Navegação exclusiva para celular: cinco destinos fixos, menu Mais sem rolagem lateral.
-  const crmMobileSecondaryPages=new Set(['reports','settings','help','support-inbox']);
+  const crmMobileSecondaryPages=new Set(['reports','prospecting','settings','help','support-inbox']);
   function syncCrmMobileNav(){
     document.querySelectorAll('.crm-mobile-tab[data-page],.crm-mobile-more-link[data-page]').forEach(button=>{
       const active=button.dataset.page===currentPage;
@@ -2764,8 +2764,63 @@
       window.toggleCrmMobileSearch(false,false);
     }
   },{passive:true});
+
+  // Radar Comercial: pesquisa manual via fonte externa; resultados só em memória da tela.
+  const prospectCategories=[['hoteis','Hotéis'],['fazenda','Hotéis fazenda'],['resorts','Resorts'],['pousadas','Pousadas'],['beach','Beach clubs'],['quiosques','Quiosques'],['escolas','Escolas particulares'],['condominios','Condomínios'],['restaurantes','Restaurantes'],['eventos','Espaços para eventos'],['outros','Outros estabelecimentos']];
+  let prospectForm={category:'hoteis',city:'Pindamonhangaba, SP',keyword:''};
+  let prospectResults=[],prospectBusy=false,prospectError='',prospectSearched=false;
+  const validProspectUrl=v=>{try{const u=new URL(String(v||''));return /^(https?:)$/.test(u.protocol)?u.href:'';}catch(e){return '';}};
+  function prospectItem(p){
+    const website=validProspectUrl(p.website),maps=validProspectUrl(p.maps),phone=String(p.phone||'').trim();
+    return '<article class="card crm-prospect-result"><div class="crm-prospect-result-title"><span class="crm-prospect-symbol">'+ico('building',19)+'</span><div><h3>'+esc(p.name||'Estabelecimento')+'</h3><small class="crm-prospect-google" translate="no">Google Maps</small></div></div>'+
+      '<dl><div><dt>'+ico('target',15)+' Endereço</dt><dd>'+esc(p.address||'Não informado')+'</dd></div>'+
+      '<div><dt>'+ico('phone',15)+' Telefone</dt><dd>'+esc(phone||'Não informado')+'</dd></div>'+
+      '<div><dt>'+ico('mail',15)+' E-mail</dt><dd>Não fornecido pela fonte; consulte o site oficial</dd></div>'+
+      '<div><dt>'+ico('building',15)+' Website</dt><dd>'+(website?'<a href="'+esc(website)+'" target="_blank" rel="noopener noreferrer">Visitar site</a>':'Não informado')+'</dd></div></dl>'+
+      '<footer>'+(phone?'<a class="btn ghost small" href="tel:'+esc(phone.replace(/[^+\\d]/g,''))+'">'+ico('phone',14)+' Ligar</a>':'')+
+      (website?'<a class="btn ghost small" href="'+esc(website)+'" target="_blank" rel="noopener noreferrer">'+ico('arrow',14)+' Site</a>':'')+
+      (maps?'<a class="btn ghost small" href="'+esc(maps)+'" target="_blank" rel="noopener noreferrer">'+ico('target',14)+' Ver no Maps</a>':'')+'</footer></article>';
+  }
+  window.prospectingPage=function(){
+    const options=prospectCategories.map(c=>'<option value="'+esc(c[0])+'"'+(prospectForm.category===c[0]?' selected':'')+'>'+esc(c[1])+'</option>').join('');
+    let content='<div class="card crm-prospect-placeholder">'+ico('search',28)+'<h3>Busque novas oportunidades</h3><p>Escolha um segmento e uma cidade para começar. Os resultados externos não são gravados automaticamente no CRM.</p></div>';
+    if(prospectBusy)content='<div class="card crm-prospect-placeholder"><h3>Pesquisando...</h3><p>Consultando estabelecimentos na região selecionada.</p></div>';
+    else if(prospectError)content='<div class="card crm-prospect-placeholder crm-prospect-error"><h3>Não foi possível pesquisar</h3><p>'+esc(prospectError)+'</p></div>';
+    else if(prospectSearched)content=prospectResults.length?'<div class="crm-prospect-results-heading"><strong>'+prospectResults.length+' resultado(s)</strong><span class="crm-prospect-google" translate="no">Google Maps</span></div><div class="crm-prospect-results">'+prospectResults.map(prospectItem).join('')+'</div>':'<div class="card crm-prospect-placeholder"><h3>Nenhum resultado encontrado</h3><p>Tente outra cidade, termo ou categoria.</p></div>';
+    return pageHeader('PROSPECÇÃO','Radar Comercial','Descubra estabelecimentos por segmento e região.')+
+      '<section class="card crm-prospect-panel crm-glow-panel"><div class="crm-prospect-intro"><span class="crm-prospect-symbol">'+ico('target',22)+'</span><div><strong>Pesquisar empreendimentos</strong><p>Uma pesquisa é realizada somente quando você clica no botão.</p></div></div>'+
+      '<form id="crmProspectForm" class="crm-prospect-form" onsubmit="searchCrmProspects(event)">'+
+      '<div class="form-field"><label for="crmProspectCategory">Segmento</label><select id="crmProspectCategory" name="category">'+options+'</select></div>'+
+      '<div class="form-field"><label for="crmProspectCity">Cidade / Estado</label><input id="crmProspectCity" name="city" required minlength="3" maxlength="110" value="'+esc(prospectForm.city)+'" placeholder="Ex.: Ubatuba, SP"></div>'+
+      '<div class="form-field"><label for="crmProspectKeyword">Termo opcional</label><input id="crmProspectKeyword" name="keyword" maxlength="90" value="'+esc(prospectForm.keyword)+'" placeholder="Ex.: próximo à praia"></div>'+
+      '<button class="btn primary" type="submit"'+(prospectBusy?' disabled':'')+'>'+ico('search',17)+' '+(prospectBusy?'Pesquisando...':'Pesquisar estabelecimentos')+'</button></form>'+
+      '<div class="crm-prospect-guidance">'+ico('lock',15)+' A pesquisa depende de integração autorizada à Google Places API (New) e pode gerar cobrança quando a chave for ativada. O serviço não fornece e-mails e os resultados não são importados automaticamente.</div></section>'+
+      content+'<div class="crm-prospect-footnote"><span>Para cadastrar um lead, confirme os dados na fonte oficial antes de registrá-los.</span><button type="button" class="btn ghost small" onclick="navigate(\'pipeline\');openModal(\'deal\')">'+ico('plus',15)+' Novo lead manual</button></div>';
+  };
+  window.searchCrmProspects=async function(event){
+    event.preventDefault();
+    if(prospectBusy||!currentUser)return;
+    const data=new FormData(event.currentTarget);
+    const category=String(data.get('category')||''),city=String(data.get('city')||'').trim(),keyword=String(data.get('keyword')||'').trim();
+    prospectForm={category,city,keyword};
+    if(!prospectCategories.some(c=>c[0]===category)||city.length<3){prospectError='Informe uma cidade e um segmento válidos.';render();return;}
+    prospectBusy=true;prospectResults=[];prospectError='';prospectSearched=false;render();
+    try{
+      const result=await sb().functions.invoke('search-prospects',{body:prospectForm});
+      let payload=result.data;
+      if(result.error){
+        if(result.error.context&&typeof result.error.context.json==='function'){
+          try{payload=await result.error.context.json();}catch(e){}
+        }
+        throw new Error(payload?.error||result.error.message||'Pesquisa indisponível no momento.');
+      }
+      if(payload?.error)throw new Error(payload.error);
+      prospectResults=Array.isArray(payload?.results)?payload.results.slice(0,15):[];
+    }catch(error){prospectError=error?.message||'Falha ao buscar estabelecimentos.';}
+    finally{prospectBusy=false;prospectSearched=true;if(currentPage==='prospecting'&&currentUser)render();}
+  };
   window.navLabel = function(page) {
-    return ({dashboard:'Visão geral',contacts:'Contatos',whatsapp:'WhatsApp',pipeline:'Funil de vendas',reports:'Gestão e análise',settings:'Configurações',help:'Central de ajuda','support-inbox':'Pedidos de ajuda'})[page] || 'Visão geral';
+    return ({dashboard:'Visão geral',contacts:'Contatos',whatsapp:'WhatsApp',pipeline:'Funil de vendas',reports:'Gestão e análise',prospecting:'Radar Comercial',settings:'Configurações',help:'Central de ajuda','support-inbox':'Pedidos de ajuda'})[page] || 'Visão geral';
   };
 
   // Renderização explícita: evita conflitos com os handlers antigos do protótipo inline.
@@ -2779,6 +2834,7 @@
       whatsapp: window.whatsappPage,
       pipeline: window.pipelinePage,
       reports: window.reportsPage,
+      prospecting:window.prospectingPage,
       settings: window.settingsPage,
       help:window.helpPage,
       'support-inbox':window.supportInboxPage
@@ -2808,12 +2864,13 @@
   // A navegação usada pelos botões é registrada aqui, depois das telas reais do Supabase.
   // Isso impede que a função antiga da prévia HTML sobrescreva o fluxo de navegação.
   window.navigate = function(page) {
-    const allowed = ['dashboard','contacts','whatsapp','pipeline','reports','settings','help','support-inbox'];
+    const allowed = ['dashboard','contacts','whatsapp','pipeline','reports','prospecting','settings','help','support-inbox'];
     if(page==='support-inbox'&&!isSupportAdmin()){showToast('Acesso restrito à administração.');return;}
     if (!allowed.includes(page)) {
       console.warn('[NEXO CRM] Rota desconhecida:', page);
       return;
     }
+    if(currentPage==='prospecting'&&page!=='prospecting'){prospectResults=[];prospectError='';prospectSearched=false;}
     currentPage = page;
     window.toggleCrmMobileMore(false,false);
     if(document.activeElement?.id!=='crmMobileSearchInput')window.toggleCrmMobileSearch(false,false);
@@ -2821,7 +2878,7 @@
     document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.page === page));
     const breadcrumb = document.getElementById('breadcrumb');
     if (breadcrumb) {
-      const labels = {dashboard:'Visão geral',contacts:'Contatos',whatsapp:'WhatsApp',pipeline:'Funil de vendas',reports:'Gestão e análise',settings:'Configurações',help:'Central de ajuda','support-inbox':'Pedidos de ajuda'};
+      const labels = {dashboard:'Visão geral',contacts:'Contatos',whatsapp:'WhatsApp',pipeline:'Funil de vendas',reports:'Gestão e análise',prospecting:'Radar Comercial',settings:'Configurações',help:'Central de ajuda','support-inbox':'Pedidos de ajuda'};
       breadcrumb.innerHTML = `Comercial <span style="color:#5f666c;margin:0 7px">/</span> <b>${labels[page]}</b>`;
     }
     const sidebar = document.getElementById('sidebar');
