@@ -1178,6 +1178,43 @@ body .topbar .top-action svg,body .sidebar .help-icon svg{stroke-linecap:round;s
 #modalBackdrop.open .modal-body{overscroll-behavior:contain}
 @media(max-width:760px){body .modal-backdrop.open~.toast-wrap{z-index:570}body .modal-backdrop.open .crm-modal-save-feedback{font-size:13px}body .modal-backdrop.open .modal-foot{position:sticky;bottom:0;z-index:3;background:var(--panel);border-top:1px solid var(--line2)}}
 
+
+/* CRM 1.13: pesquisa externa com identidade própria, responsiva e sem persistência */
+.crm-prospect-panel{padding:22px}
+.crm-prospect-intro{display:flex;gap:13px;align-items:center;margin-bottom:18px}
+.crm-prospect-intro strong{font-size:17px;font-weight:900}
+.crm-prospect-intro p{font-size:12px;color:var(--muted);margin:4px 0}
+.crm-prospect-symbol{display:grid;place-items:center;flex:none;width:47px;height:47px;background:var(--crm-tint);color:var(--crm-accent-ink);border-radius:14px;box-shadow:0 0 20px color-mix(in srgb,var(--crm-glow) 15%,transparent)}
+.crm-prospect-form{display:grid;grid-template-columns:minmax(145px,.85fr) minmax(160px,1fr) minmax(160px,1fr) auto;align-items:end;gap:10px}
+.crm-prospect-form .form-field{margin:0;min-width:0}
+.crm-prospect-form :is(input,select){min-height:43px;min-width:0;width:100%}
+.crm-prospect-form>.btn{min-height:43px}
+.crm-prospect-guidance{display:flex;align-items:flex-start;gap:8px;border-top:1px solid var(--line2);margin-top:18px;padding-top:15px;font-size:11px;color:var(--muted);line-height:1.6}
+.crm-prospect-guidance svg{flex:none;margin-top:1px}
+.crm-prospect-placeholder{margin-top:16px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;min-height:170px;padding:22px;text-align:center}
+.crm-prospect-placeholder svg{color:var(--crm-accent-ink)}
+.crm-prospect-placeholder h3{font-size:16px;margin:0}
+.crm-prospect-placeholder p{font-size:12px;color:var(--muted);line-height:1.55;max-width:480px;margin:0;overflow-wrap:anywhere}
+.crm-prospect-error{border-color:color-mix(in srgb,#D17C80 50%,var(--line))}
+.crm-prospect-results-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 12px}
+.crm-prospect-google{font-family:Roboto,Arial,sans-serif!important;font-weight:400!important;font-style:normal;font-size:13px!important;letter-spacing:0;white-space:nowrap;color:var(--muted)}
+.crm-prospect-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.crm-prospect-result{padding:18px;display:flex;flex-direction:column;min-width:0}
+.crm-prospect-result-title{display:flex;align-items:center;gap:11px;margin-bottom:16px}
+.crm-prospect-result-title>div{min-width:0}
+.crm-prospect-result-title h3{font-size:15px;line-height:1.3;margin:0 0 3px;overflow-wrap:anywhere}
+.crm-prospect-result .crm-prospect-symbol{width:39px;height:39px}
+.crm-prospect-result dl{margin:0;display:grid;gap:9px}
+.crm-prospect-result dl>div{display:grid;grid-template-columns:103px minmax(0,1fr);gap:12px}
+.crm-prospect-result dt{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.crm-prospect-result dd{margin:0;font-size:12px;font-weight:750;overflow-wrap:anywhere}
+.crm-prospect-result dd a{color:var(--crm-accent-ink);text-decoration:underline}
+.crm-prospect-result footer{display:flex;gap:7px;flex-wrap:wrap;padding-top:16px;margin-top:auto}
+.crm-prospect-footnote{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:14px;color:var(--muted);font-size:11px;line-height:1.5}
+@media(max-width:1100px){.crm-prospect-form{grid-template-columns:repeat(2,minmax(0,1fr))}.crm-prospect-form>.btn{grid-column:1/-1}}
+@media(max-width:760px){.crm-prospect-panel{padding:16px}.crm-prospect-form{grid-template-columns:minmax(0,1fr)}.crm-prospect-form>.btn{grid-column:auto;width:100%}.crm-prospect-results{grid-template-columns:minmax(0,1fr)}.crm-prospect-result{padding:15px}.crm-prospect-footnote .btn{width:100%}}
+@media(max-width:360px){.crm-prospect-result dl>div{grid-template-columns:minmax(0,1fr);gap:3px}}
+
 </style>
 </head>
 <body>
@@ -1191,6 +1228,7 @@ body .topbar .top-action svg,body .sidebar .help-icon svg{stroke-linecap:round;s
       <button class="nav-item" data-page="contacts" title="Contatos" onclick="navigate('contacts')"><svg class="crm-nav-symbol" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision" aria-hidden="true"><rect class="nav-shape-fill" x="4" y="5" width="24" height="22" rx="5"/><circle cx="12" cy="12.5" r="3.2"/><path d="M6.8 21.5c.5-2.9 2.4-4.4 5.2-4.4s4.7 1.5 5.2 4.4M21 11h3M21 16h3M21 21h3"/></svg>Contatos<span class="nav-count" id="contactCount">0</span></button>
       <button class="nav-item" data-page="whatsapp" title="WhatsApp" onclick="navigate('whatsapp')"><svg class="crm-nav-symbol" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision" aria-hidden="true"><path class="nav-shape-fill" d="M16 3.8A11.7 11.7 0 0 0 5.9 21.4L4.3 27.8l6.5-1.8A11.7 11.7 0 1 0 16 3.8Z"/><g transform="translate(16 15.1) scale(.62) translate(-12.5 -12.5)" stroke-width="2.7"><path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 3.1 5.2 2 2 0 0 1 5.1 3h3a2 2 0 0 1 2 1.7l.5 2.5a2 2 0 0 1-.6 1.9l-1.3 1.3a16 16 0 0 0 5.8 5.8l1.3-1.3a2 2 0 0 1 1.9-.6l2.5.5a2 2 0 0 1 1.8 2.1Z"/></g></svg>WhatsApp<span class="nav-count" style="color:#88c98a;border-color:#315b3b;background:#18261c">Preparar</span></button>
       <button class="nav-item" data-page="pipeline" title="Funil de vendas" onclick="navigate('pipeline')"><svg class="crm-nav-symbol" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision" aria-hidden="true"><rect class="nav-shape-fill" x="4" y="4.5" width="6" height="13" rx="2"/><rect x="13" y="4.5" width="6" height="18" rx="2"/><rect class="nav-shape-fill" x="22" y="4.5" width="6" height="23" rx="2"/><path d="M6 21h2m7 5h2"/><path d="m23.55 13.5 1.1 1.25 1.8-2.25" stroke-width="1.5"/></svg>Funil de vendas</button>
+      <button class="nav-item" type="button" data-page="prospecting" title="Radar Comercial" onclick="navigate('prospecting')"><svg class="crm-nav-symbol" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect class="nav-shape-fill" x="4" y="4" width="24" height="24" rx="6"/><circle cx="15" cy="15" r="6.4"/><circle cx="15" cy="15" r="2"/><path d="m20 20 6 6M20 7l6-3"/></svg>Radar Comercial</button>
       <button class="nav-item" data-page="reports" title="Gestão e análise" onclick="navigate('reports')"><svg class="crm-nav-symbol" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision" aria-hidden="true"><rect class="nav-shape-fill" x="4" y="4" width="24" height="24" rx="5"/><path d="M8.5 23.5h15M10 20.5v-4M16 20.5v-7M22 20.5v-10"/><path d="m9 11.5 5-4.5 4 2 5-3" stroke-width="1.6"/></svg>Gestão e análise</button>
         <button class="nav-item" data-page="settings" title="Configurações" onclick="navigate('settings')"><svg class="crm-nav-symbol" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision" aria-hidden="true"><rect class="nav-shape-fill" x="4" y="4" width="24" height="24" rx="6"/><path d="M10 8.5v15m6-15v15m6-15v15"/><rect x="7.75" y="11.5" width="4.5" height="5" rx="1.7" fill="var(--side)"/><rect x="13.75" y="17.5" width="4.5" height="5" rx="1.7" fill="var(--side)"/><rect x="19.75" y="9.5" width="4.5" height="5" rx="1.7" fill="var(--side)"/></svg>Configurações</button>
       
@@ -1218,6 +1256,7 @@ body .topbar .top-action svg,body .sidebar .help-icon svg{stroke-linecap:round;s
   <header class="crm-mobile-more-heading"><div><strong>Outras áreas</strong><small>Ferramentas e preferências</small></div><button type="button" class="crm-mobile-sheet-close" aria-label="Fechar menu" onclick="toggleCrmMobileMore(false)">✕</button></header>
   <div class="crm-mobile-more-items">
     <button type="button" class="crm-mobile-more-link"  data-page="reports" onclick="navigate('reports')"><svg class="crm-nav-symbol" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision" aria-hidden="true"><rect class="nav-shape-fill" x="4" y="4" width="24" height="24" rx="5"/><path d="M8.5 23.5h15M10 20.5v-4M16 20.5v-7M22 20.5v-10"/><path d="m9 11.5 5-4.5 4 2 5-3" stroke-width="1.6"/></svg><span><strong>Gestão e análise</strong><small>Indicadores e relatórios</small></span></button>
+    <button type="button" class="crm-mobile-more-link" data-page="prospecting" onclick="navigate('prospecting')"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="4" width="24" height="24" rx="6"/><circle cx="15" cy="15" r="6.5"/><path d="m20 20 6 6M12 15h6m-3-3v6"/></svg><span><strong>Radar Comercial</strong><small>Pesquisar estabelecimentos</small></span></button>
     <button type="button" class="crm-mobile-more-link"  data-page="settings" onclick="navigate('settings')"><svg class="crm-nav-symbol" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision" aria-hidden="true"><rect class="nav-shape-fill" x="4" y="4" width="24" height="24" rx="6"/><path d="M10 8.5v15m6-15v15m6-15v15"/><rect x="7.75" y="11.5" width="4.5" height="5" rx="1.7" fill="var(--side)"/><rect x="13.75" y="17.5" width="4.5" height="5" rx="1.7" fill="var(--side)"/><rect x="19.75" y="9.5" width="4.5" height="5" rx="1.7" fill="var(--side)"/></svg><span><strong>Configurações</strong><small>Aparência, perfil e senha</small></span></button>
     <button type="button" class="crm-mobile-more-link"  data-page="help" onclick="navigate('help')"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M16 4.2A11.5 11.5 0 0 0 6.1 21.5L4.6 27.4l5.9-1.6A11.5 11.5 0 1 0 16 4.2Z"/><path d="M12.5 12.1a3.6 3.6 0 1 1 5.5 3c-1.4.85-2 1.55-2 2.7"/><circle cx="16" cy="21.2" r="1.1" fill="currentColor" stroke="none"/></svg><span><strong>Central de ajuda</strong><small>Dúvidas e sugestões</small></span></button>
     <button type="button" class="crm-mobile-more-link" id="crmMobileSupportLink" hidden data-page="support-inbox" onclick="navigate('support-inbox')"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="4" y="8" width="24" height="19" rx="3.5"/><path d="m4.5 13 6 6h11l6-6M12.5 23h7M12.5 4.5h7M16 1.8v5.4"/></svg><span><strong>Pedidos de ajuda</strong><small>Somente o administrador</small></span><b class="crm-mobile-support-count" id="crmMobileSupportCount" hidden>0</b></button>
@@ -1416,6 +1455,6 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 <script src="supabase-config.js"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <!-- Cirandaê CRM · identidade 1.5.2 -->
-<script src="integration.js?v=1.12.1-card-historico-20261202"></script>
+<script src="integration.js?v=1.13.0-radar-comercial-20261202"></script>
 </body>
 </html>
