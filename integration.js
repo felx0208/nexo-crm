@@ -2777,7 +2777,7 @@
       '<div><dt>'+ico('phone',15)+' Telefone</dt><dd>'+esc(phone||'Não informado')+'</dd></div>'+
       '<div><dt>'+ico('mail',15)+' E-mail</dt><dd>Não fornecido pela fonte; consulte o site oficial</dd></div>'+
       '<div><dt>'+ico('building',15)+' Website</dt><dd>'+(website?'<a href="'+esc(website)+'" target="_blank" rel="noopener noreferrer">Visitar site</a>':'Não informado')+'</dd></div></dl>'+
-      '<footer>'+(phone?'<a class="btn ghost small" href="tel:'+esc(phone.replace(/[^+\\d]/g,''))+'">'+ico('phone',14)+' Ligar</a>':'')+
+      '<footer>'+(phone?'<a class="btn ghost small" href="tel:'+esc(phone.replace(/[^+0-9]/g,''))+'">'+ico('phone',14)+' Ligar</a>':'')+
       (website?'<a class="btn ghost small" href="'+esc(website)+'" target="_blank" rel="noopener noreferrer">'+ico('arrow',14)+' Site</a>':'')+
       (maps?'<a class="btn ghost small" href="'+esc(maps)+'" target="_blank" rel="noopener noreferrer">'+ico('target',14)+' Ver no Maps</a>':'')+'</footer></article>';
   }
